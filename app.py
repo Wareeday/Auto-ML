@@ -38,7 +38,7 @@ def index():
         }
 
         best_model = None
-        best_score = 0
+        best_score = -1
 
         for name, model in models.items():
             model.fit(X_train, y_train)
