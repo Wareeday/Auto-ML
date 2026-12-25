@@ -19,9 +19,13 @@ def index():
 
         df = pd.read_csv(file)
 
-        # Encode categorical columns
         for col in df.columns:
-            if df[col].dtype == "object":
+            dtype = df[col].dtype
+            if pd.api.types.is_datetime64_any_dtype(dtype):
+                # UTC seconds keep chronological order across time zones and datetime units.
+                dates = pd.to_datetime(df[col], utc=True)
+                df[col] = (dates - pd.Timestamp(0, tz="UTC")).dt.total_seconds()
+            elif isinstance(dtype, pd.CategoricalDtype) or pd.api.types.is_string_dtype(dtype):
                 df[col] = LabelEncoder().fit_transform(df[col])
 
         X = df.drop(target_column, axis=1)
