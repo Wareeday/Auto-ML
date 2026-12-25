@@ -37,7 +37,8 @@ def index():
 
         models = {
             "Logistic Regression": LogisticRegression(max_iter=1000),
-            "Random Forest": RandomForestClassifier(),
+            # Keep forest sampling repeatable across identical uploads.
+            "Random Forest": RandomForestClassifier(random_state=42),
             "SVM": SVC()
         }
 

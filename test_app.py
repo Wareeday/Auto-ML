@@ -2,12 +2,28 @@ from io import BytesIO
 from unittest import TestCase
 from unittest.mock import patch
 
+import numpy as np
 import pandas as pd
 
 from app import app
 
 
 class ModelSelectionTests(TestCase):
+    def test_repeat_upload_reports_same_result(self):
+        labels = "011100110010010011001111100100"
+        rows = [f"{i % 5},{i // 5},{label}" for i, label in enumerate(labels)]
+        csv = ("x,y,target\n" + "\n".join(rows)).encode()
+        self.addCleanup(np.random.set_state, np.random.get_state())
+        results = []
+        for seed in (0, 1):
+            np.random.seed(seed)
+            response = app.test_client().post(
+                "/", data={"file": (BytesIO(csv), "sample.csv"), "target": "target"}
+            )
+            result = next(line for line in response.text.splitlines() if "Best Model:" in line)
+            results.append(result)
+        self.assertEqual(results[0], results[1])
+
     def test_first_model_with_highest_accuracy_wins(self):
         csv = b"feature,target\n0,0\n1,1\n2,0\n3,1\n4,0\n5,1\n"
         cases = [
