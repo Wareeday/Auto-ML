@@ -19,6 +19,11 @@ def index():
 
         df = pd.read_csv(file)
 
+        missing_columns = df.columns[df.isna().any()]
+        if len(missing_columns):
+            message = f"Fill in the missing values in {', '.join(missing_columns)} and upload the CSV again."
+            return render_template("index.html", result=message), 400
+
         for col in df.columns:
             dtype = df[col].dtype
             if pd.api.types.is_datetime64_any_dtype(dtype):

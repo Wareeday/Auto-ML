@@ -28,6 +28,19 @@ class ModelSelectionTests(TestCase):
 
 
 class TrainingTests(TestCase):
+    def test_missing_values_are_reported_on_the_upload_form(self):
+        for row, columns in ((b",0", "score"), (b"2,NaN", "label"), (b",", "score, label")):
+            with self.subTest(row=row):
+                csv = b"score,label\n0,0\n1,1\n" + row + b"\n3,1\n4,0\n5,1\n"
+                response = app.test_client().post(
+                    "/", data={"file": (BytesIO(csv), "sample.csv"), "target": "label"}
+                )
+                self.assertEqual(response.status_code, 400)
+                page = response.get_data(as_text=True)
+                self.assertIn(f"missing values in {columns}", page)
+                self.assertIn('type="file"', page)
+                self.assertNotIn("Best Model:", page)
+
     def test_training_with_typed_columns(self):
         for kind in ("datetime", "naive", "category", "numeric"):
             with self.subTest(kind=kind):
