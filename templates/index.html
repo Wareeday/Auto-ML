@@ -19,5 +19,27 @@
     {% if result %}
         <h3>{{ result }}</h3>
     {% endif %}
+
+    {% if confusion_matrix %}
+        <h3>Confusion Matrix</h3>
+
+        <table border="1" cellpadding="8" cellspacing="0">
+            <tr>
+                <th>Actual / Predicted</th>
+                {% for label in class_labels %}
+                    <th>{{ label }}</th>
+                {% endfor %}
+            </tr>
+
+            {% for row in confusion_matrix %}
+                <tr>
+                    <th>{{ class_labels[loop.index0] }}</th>
+                    {% for value in row %}
+                        <td>{{ value }}</td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
 </body>
 </html>

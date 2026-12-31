@@ -27,6 +27,42 @@ class ModelSelectionTests(TestCase):
                 )
 
 
+class ConfusionMatrixTests(TestCase):
+    def test_confusion_matrix_uses_best_model_predictions(self):
+        csv = (
+            b"feature,target\n"
+            b"0,cat\n1,dog\n2,cat\n3,dog\n4,cat\n"
+            b"5,dog\n6,cat\n7,dog\n8,cat\n9,dog\n"
+        )
+
+        def fixed_split(X, y, **kwargs):
+            return X.iloc[:8], X.iloc[8:], y.iloc[:8], y.iloc[8:]
+
+        with patch("app.train_test_split", side_effect=fixed_split), \
+                patch("app.LogisticRegression") as logistic, \
+                patch("app.RandomForestClassifier") as random_forest, \
+                patch("app.SVC") as svm:
+
+            logistic.return_value.predict.return_value = [0, 0]
+            random_forest.return_value.predict.return_value = [0, 1]
+            svm.return_value.predict.return_value = [1, 1]
+
+            response = app.test_client().post(
+                "/",
+                data={"file": (BytesIO(csv), "sample.csv"), "target": "target"}
+            )
+
+        html = response.get_data(as_text=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Best Model: Random Forest | Accuracy: 1.00", html)
+        self.assertIn("Confusion Matrix", html)
+        self.assertIn("<th>cat</th>", html)
+        self.assertIn("<th>dog</th>", html)
+        self.assertRegex(html, r"<th>cat</th>\s*<td>1</td>\s*<td>0</td>")
+        self.assertRegex(html, r"<th>dog</th>\s*<td>0</td>\s*<td>1</td>")
+
+
 class TrainingTests(TestCase):
     def test_training_with_typed_columns(self):
         for kind in ("datetime", "naive", "category", "numeric"):
